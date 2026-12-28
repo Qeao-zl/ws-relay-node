@@ -36,6 +36,47 @@ const server = http.createServer((req, res) => {
     res.end('ok');
     return;
   }
+  if (url.pathname === '/clash' ||
+      (url.pathname === '/sub' && /clash|mihomo/i.test(req.headers['user-agent'] || ''))) {
+    const proxy = (name, host) => [
+      `  - name: "${name}"`,
+      '    type: vless',
+      `    server: ${host}`,
+      '    port: 443',
+      `    uuid: ${UUID}`,
+      '    udp: false',
+      '    tls: true',
+      `    servername: ${host}`,
+      '    network: ws',
+      '    ws-opts:',
+      '      path: /ws',
+      '      headers:',
+      `        Host: ${host}`,
+    ].join('\n');
+    const yaml = [
+      'mixed-port: 7890',
+      'allow-lan: false',
+      'mode: rule',
+      'log-level: info',
+      'proxies:',
+      proxy('美国加利福尼亚机房', NODE_US_HOST),
+      proxy('新加坡机房', NODE_SG_HOST),
+      'proxy-groups:',
+      '  - name: 节点选择',
+      '    type: select',
+      '    proxies:',
+      '      - 美国加利福尼亚机房',
+      '      - 新加坡机房',
+      '      - DIRECT',
+      'rules:',
+      '  - GEOIP,CN,DIRECT',
+      '  - MATCH,节点选择',
+      '',
+    ].join('\n');
+    res.writeHead(200, { 'Content-Type': 'text/yaml; charset=utf-8' });
+    res.end(yaml);
+    return;
+  }
   if (url.pathname === '/sub') {
     const links = [
       vlessLink(NODE_US_HOST, '美国加利福尼亚机房'),
